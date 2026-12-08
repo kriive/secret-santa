@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Go Backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache-dependency-path: backend/go.sum
+
+      - name: Test and vet
+        working-directory: backend
+        run: |
+          go test -v -race ./...
+          go vet ./...
+
+  frontend:
+    name: Angular Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install, generate OpenAPI types, and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run generate:api
+          npm run build
+
+  helm:
+    name: Helm Chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lint and template chart
+        run: |
+          helm lint charts/secret-santa
+          helm template secret-santa charts/secret-santa \
+            --set database.existingSecret=secret-santa-db-app >/dev/null
+          helm template secret-santa charts/secret-santa \
+            --set cnpg.enabled=true \
+            --set httproute.enabled=true \
+            --set httproute.hostnames[0]=natale.tortel.li >/dev/null

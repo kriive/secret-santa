@@ -1,0 +1,22 @@
+# Binaries & build artifacts
+/backend/secret-santa
+/backend/bin/
+*.exe
+*.out
+*.test
+coverage.out
+
+# Node / Angular
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.angular/
+
+# Helm packages
+*.tgz
+
+# Local env & IDE
+.env
+.env.*
+.DS_Store
+.idea/
+.vscode/

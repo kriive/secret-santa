@@ -1,0 +1,8 @@
+Babbo Segreto è stato installato!
+
+Service: {{ include "secret-santa.fullname" . }}:{{ .Values.service.port }}
+Database Secret: {{ include "secret-santa.databaseSecretName" . }} (key: {{ .Values.database.existingSecretKey }})
+
+Per verificare lo stato in locale tramite port-forward:
+  kubectl port-forward svc/{{ include "secret-santa.fullname" . }} 8080:{{ .Values.service.port }} -n {{ .Release.Namespace }}
+  Apri http://localhost:8080

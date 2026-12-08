@@ -1,0 +1,450 @@
+openapi: 3.0.3
+info:
+  title: Babbo Segreto API
+  version: 0.1.0
+  description: >
+    API REST per l'applicazione Secret Santa "Babbo Segreto".
+    I token di amministrazione e partecipante sono capability token opachi ad alta entropia.
+    Le rotte admin non espongono mai gli abbinamenti estratti.
+
+servers:
+  - url: /
+
+paths:
+  /api/v1/rooms:
+    post:
+      operationId: createRoom
+      summary: Crea una nuova stanza Secret Santa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoomRequest'
+      responses:
+        '201':
+          description: Stanza creata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRoomResponse'
+        '400':
+          description: Dati non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/admin/rooms/{adminToken}:
+    get:
+      operationId: getAdminRoom
+      summary: Ottiene i dettagli della stanza per l'amministratore (senza abbinamenti)
+      parameters:
+        - $ref: '#/components/parameters/AdminTokenParam'
+      responses:
+        '200':
+          description: Dettagli stanza admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRoomResponse'
+        '404':
+          description: Stanza non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/admin/rooms/{adminToken}/participants:
+    post:
+      operationId: addParticipant
+      summary: Aggiunge un partecipante alla stanza prima del sorteggio
+      parameters:
+        - $ref: '#/components/parameters/AdminTokenParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddParticipantRequest'
+      responses:
+        '201':
+          description: Partecipante aggiunto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminParticipant'
+        '400':
+          description: Nome non valido o duplicato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Stanza non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Sorteggio già effettuato o conflitto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/admin/rooms/{adminToken}/participants/{participantId}:
+    delete:
+      operationId: removeParticipant
+      summary: Rimuove un partecipante dalla stanza prima del sorteggio
+      parameters:
+        - $ref: '#/components/parameters/AdminTokenParam'
+        - name: participantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Partecipante rimosso
+        '404':
+          description: Stanza o partecipante non trovato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Impossibile rimuovere dopo il sorteggio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/admin/rooms/{adminToken}/draw:
+    post:
+      operationId: startDraw
+      summary: Avvia il sorteggio segreto per la stanza (minimo 3 partecipanti)
+      parameters:
+        - $ref: '#/components/parameters/AdminTokenParam'
+      responses:
+        '200':
+          description: Sorteggio completato (abbinamenti nascosti all'admin)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRoomResponse'
+        '400':
+          description: Partecipanti insufficienti
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Stanza non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Sorteggio già avviato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/participants/{participantToken}:
+    get:
+      operationId: getParticipantView
+      summary: Ottiene la vista personale di un partecipante (e il proprio abbinamento dopo il sorteggio)
+      parameters:
+        - $ref: '#/components/parameters/ParticipantTokenParam'
+      responses:
+        '200':
+          description: Vista partecipante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantViewResponse'
+        '404':
+          description: Link segreto non trovato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/participants/{participantToken}/hint:
+    put:
+      operationId: updateGiftHint
+      summary: Aggiorna l'indizio regalo personale del partecipante
+      parameters:
+        - $ref: '#/components/parameters/ParticipantTokenParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGiftHintRequest'
+      responses:
+        '200':
+          description: Indizio aggiornato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftHintResponse'
+        '400':
+          description: Indizio non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Link segreto non trovato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    AdminTokenParam:
+      name: adminToken
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 64
+    ParticipantTokenParam:
+      name: participantToken
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 64
+
+  schemas:
+    RoomStatus:
+      type: string
+      enum:
+        - OPEN
+        - DRAWN
+
+    CreateRoomRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - adminParticipates
+        - participants
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        budgetEur:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 100000
+        eventInfo:
+          type: string
+          maxLength: 200
+        adminParticipates:
+          type: boolean
+        adminName:
+          type: string
+          maxLength: 80
+        participants:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+
+    AddParticipantRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - displayName
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 80
+
+    UpdateGiftHintRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - giftHint
+      properties:
+        giftHint:
+          type: string
+          maxLength: 500
+
+    AdminParticipant:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - displayName
+        - token
+        - isAdmin
+        - slotNumber
+        - hasHint
+        - opened
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        token:
+          type: string
+        isAdmin:
+          type: boolean
+        slotNumber:
+          type: integer
+        hasHint:
+          type: boolean
+        opened:
+          type: boolean
+
+    AdminRoomResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - adminToken
+        - name
+        - eventInfo
+        - status
+        - adminParticipates
+        - minParticipants
+        - createdAt
+        - participants
+      properties:
+        adminToken:
+          type: string
+        name:
+          type: string
+        budgetEur:
+          type: integer
+          nullable: true
+        eventInfo:
+          type: string
+        status:
+          $ref: '#/components/schemas/RoomStatus'
+        adminParticipates:
+          type: boolean
+        minParticipants:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        drawnAt:
+          type: string
+          format: date-time
+          nullable: true
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminParticipant'
+
+    ParticipantRoomSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - eventInfo
+        - status
+        - participantCount
+      properties:
+        name:
+          type: string
+        budgetEur:
+          type: integer
+          nullable: true
+        eventInfo:
+          type: string
+        status:
+          $ref: '#/components/schemas/RoomStatus'
+        participantCount:
+          type: integer
+        drawnAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    ParticipantSelf:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - displayName
+        - slotNumber
+        - giftHint
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        slotNumber:
+          type: integer
+        giftHint:
+          type: string
+
+    Assignment:
+      type: object
+      additionalProperties: false
+      required:
+        - displayName
+        - giftHint
+        - slotNumber
+      properties:
+        displayName:
+          type: string
+        giftHint:
+          type: string
+        slotNumber:
+          type: integer
+
+    ParticipantViewResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - room
+        - me
+      properties:
+        room:
+          $ref: '#/components/schemas/ParticipantRoomSummary'
+        me:
+          $ref: '#/components/schemas/ParticipantSelf'
+        assignment:
+          allOf:
+            - $ref: '#/components/schemas/Assignment'
+          nullable: true
+
+    GiftHintResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - giftHint
+      properties:
+        giftHint:
+          type: string
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+        - code
+      properties:
+        error:
+          type: string
+        code:
+          type: string
