@@ -18,7 +18,7 @@ const AVATAR_PALETTES: readonly PalettePair[] = [
   standalone: true,
   template: `
     <div
-      [class]="'w-32 h-32 rounded-full border-2 border-dark-primary flex items-center justify-center bg-gradient-to-br shadow-lg select-none ' + palette().bg + ' ' + palette().fg"
+      [class]="'w-32 h-32 rounded-full flex items-center justify-center bg-gradient-to-br shadow-lg select-none ' + palette().bg + ' ' + palette().fg"
       [attr.aria-label]="'Iniziali di ' + name()"
     >
       <span class="font-display text-display-lg tracking-tight">{{ initials() }}</span>

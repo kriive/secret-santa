@@ -361,6 +361,8 @@ components:
         - eventInfo
         - status
         - participantCount
+        - participantNames
+        - minParticipants
       properties:
         name:
           type: string
@@ -373,6 +375,15 @@ components:
           $ref: '#/components/schemas/RoomStatus'
         participantCount:
           type: integer
+        minParticipants:
+          type: integer
+        organizerName:
+          type: string
+          nullable: true
+        participantNames:
+          type: array
+          items:
+            type: string
         drawnAt:
           type: string
           format: date-time

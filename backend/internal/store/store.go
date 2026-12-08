@@ -528,13 +528,46 @@ func (s *PostgresStore) GetParticipantView(ctx context.Context, participantToken
 	}
 
 	status := api.RoomStatus(statusStr)
+
+	rows, err := s.pool.Query(ctx, `
+		SELECT display_name, is_admin
+		FROM participants
+		WHERE room_id = $1
+		ORDER BY slot_number ASC
+	`, roomID)
+	if err != nil {
+		return api.ParticipantViewResponse{}, fmt.Errorf("query room participants: %w", err)
+	}
+	defer rows.Close()
+
+	participantNames := make([]string, 0, totalCount)
+	var organizerName *string
+	for rows.Next() {
+		var pName string
+		var isAdmin bool
+		if err := rows.Scan(&pName, &isAdmin); err != nil {
+			return api.ParticipantViewResponse{}, fmt.Errorf("scan room participant: %w", err)
+		}
+		participantNames = append(participantNames, pName)
+		if isAdmin {
+			nameCopy := pName
+			organizerName = &nameCopy
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return api.ParticipantViewResponse{}, fmt.Errorf("iterate room participants: %w", err)
+	}
+
 	resp := api.ParticipantViewResponse{
 		Room: api.ParticipantRoomSummary{
 			Name:             roomName,
 			BudgetEur:        budgetEur,
 			EventInfo:        eventInfo,
 			Status:           status,
-			ParticipantCount: totalCount,
+			ParticipantCount: len(participantNames),
+			MinParticipants:  secret.MinParticipants,
+			OrganizerName:    organizerName,
+			ParticipantNames: participantNames,
 			DrawnAt:          drawnAt,
 		},
 		Me: api.ParticipantSelf{

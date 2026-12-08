@@ -15,30 +15,142 @@
   user-select: none;
 }
 
+.aura-stage {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 390px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aura-stage::before,
+.aura-stage::after {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.aura-stage::before {
+  background-image: var(--aura-layer-a);
+  animation: auraDriftA 18s ease-in-out infinite alternate;
+}
+
+.aura-stage::after {
+  background-image: var(--aura-layer-b);
+  animation: auraDriftB 24s ease-in-out infinite alternate;
+}
+
 .aura-canvas-create {
-  background-image:
-    radial-gradient(circle at 85% 8%, rgba(177, 161, 255, 0.22) 0%, transparent 42%),
-    radial-gradient(circle at 12% 28%, rgba(196, 243, 60, 0.14) 0%, transparent 38%),
-    radial-gradient(circle at 80% 82%, rgba(255, 110, 130, 0.16) 0%, transparent 44%);
+  --aura-layer-a:
+    radial-gradient(circle at 82% 10%, rgba(177, 161, 255, 0.24) 0%, transparent 44%),
+    radial-gradient(circle at 78% 80%, rgba(255, 110, 130, 0.17) 0%, transparent 46%);
+  --aura-layer-b:
+    radial-gradient(circle at 14% 30%, rgba(196, 243, 60, 0.15) 0%, transparent 42%),
+    radial-gradient(circle at 22% 76%, rgba(255, 185, 81, 0.11) 0%, transparent 44%);
 }
 
 .aura-canvas-admin {
-  background-image:
-    radial-gradient(circle at 15% 10%, rgba(196, 243, 60, 0.16) 0%, transparent 40%),
-    radial-gradient(circle at 90% 30%, rgba(177, 161, 255, 0.2) 0%, transparent 45%),
-    radial-gradient(circle at 50% 90%, rgba(255, 185, 81, 0.12) 0%, transparent 45%);
+  --aura-layer-a:
+    radial-gradient(circle at 16% 12%, rgba(196, 243, 60, 0.17) 0%, transparent 42%),
+    radial-gradient(circle at 88% 34%, rgba(177, 161, 255, 0.22) 0%, transparent 46%);
+  --aura-layer-b:
+    radial-gradient(circle at 52% 88%, rgba(255, 185, 81, 0.14) 0%, transparent 46%),
+    radial-gradient(circle at 18% 66%, rgba(177, 161, 255, 0.12) 0%, transparent 42%);
+}
+
+.aura-canvas-waiting {
+  --aura-layer-a:
+    radial-gradient(circle at 82% 14%, rgba(255, 110, 130, 0.21) 0%, transparent 44%),
+    radial-gradient(circle at 14% 40%, rgba(177, 161, 255, 0.23) 0%, transparent 46%);
+  --aura-layer-b:
+    radial-gradient(circle at 78% 84%, rgba(196, 243, 60, 0.15) 0%, transparent 42%),
+    radial-gradient(circle at 30% 82%, rgba(255, 185, 81, 0.11) 0%, transparent 44%);
 }
 
 .aura-canvas-reveal {
-  background-image:
-    radial-gradient(circle at 20% 12%, rgba(177, 161, 255, 0.25) 0%, transparent 45%),
-    radial-gradient(circle at 82% 72%, rgba(255, 110, 130, 0.22) 0%, transparent 48%),
-    radial-gradient(circle at 18% 88%, rgba(196, 243, 60, 0.14) 0%, transparent 40%);
+  --aura-layer-a:
+    radial-gradient(circle at 20% 14%, rgba(177, 161, 255, 0.28) 0%, transparent 48%),
+    radial-gradient(circle at 82% 76%, rgba(255, 110, 130, 0.21) 0%, transparent 48%);
+  --aura-layer-b:
+    radial-gradient(circle at 18% 86%, rgba(196, 243, 60, 0.15) 0%, transparent 44%),
+    radial-gradient(circle at 80% 20%, rgba(177, 161, 255, 0.14) 0%, transparent 42%);
+}
+
+@keyframes auraDriftA {
+  0% {
+    transform: translate3d(-3%, -2%, 0) scale(0.97) rotate(-2deg);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(3%, 2.5%, 0) scale(1.04) rotate(1.5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-1.5%, 4%, 0) scale(1.01) rotate(-1deg);
+    opacity: 0.88;
+  }
+}
+
+@keyframes auraDriftB {
+  0% {
+    transform: translate3d(3.5%, 2%, 0) scale(1.03) rotate(2deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-3%, -2.5%, 0) scale(0.96) rotate(-2deg);
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate3d(2%, -3.5%, 0) scale(1.05) rotate(1deg);
+    opacity: 0.78;
+  }
+}
+
+@keyframes scrollHintFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+.animate-scroll-hint {
+  animation: scrollHintFloat 2.4s ease-in-out infinite;
 }
 
 .vertical-tab-text {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+}
+
+/* Fallback CSS booster pack surface (used only if WebGL2 unavailable or reduced motion) */
+.foil-surface {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(196, 243, 60, 0.42) 0%, transparent 42%),
+    radial-gradient(circle at 82% 35%, rgba(255, 110, 130, 0.44) 0%, transparent 46%),
+    radial-gradient(circle at 35% 78%, rgba(177, 161, 255, 0.50) 0%, transparent 50%),
+    linear-gradient(125deg, #E4E4EC 0%, #FFFFFF 22%, #C9D2E8 44%, #F7E8FF 68%, #D6DCE8 86%, #FFFFFF 100%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.foil-crimp-top {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.55) 0px,
+    rgba(255, 255, 255, 0.55) 2px,
+    rgba(140, 148, 175, 0.35) 2px,
+    rgba(140, 148, 175, 0.35) 4px
+  );
 }
 
 @keyframes surfaceEnter {
@@ -56,8 +168,31 @@
   animation: surfaceEnter 280ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
+@keyframes deckCardIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-6px, -14px, 0) scale(0.94);
+  }
+  64% {
+    opacity: 1;
+    transform: translate3d(3px, 4px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-deck-card-in {
+  animation: deckCardIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-surface-enter {
+  .animate-surface-enter,
+  .aura-stage::before,
+  .aura-stage::after,
+  .animate-scroll-hint,
+  .animate-deck-card-in {
     animation: none;
   }
 }

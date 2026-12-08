@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -9,27 +9,49 @@ import {
   SecretSantaApiService,
 } from '../../api/secret-santa-api.service';
 import { ClipboardService } from '../../shared/clipboard.service';
+import {
+  DeckCardSpec,
+  InteractiveCardDeckComponent,
+} from '../../shared/components/interactive-card-deck.component';
 import { ModalDialogComponent } from '../../shared/components/modal-dialog.component';
+import { StickyBottomDockComponent } from '../../shared/components/sticky-bottom-dock.component';
+import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-navbar.component';
+
+const MAX_VISIBLE_STACK_CARDS = 3;
+
+const DECK_COLORS = [
+  'bg-dark-secondary-container',
+  'bg-dark-amber-container',
+  'bg-dark-tertiary-container',
+] as const;
 
 @Component({
   selector: 'app-admin-room-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ModalDialogComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    InteractiveCardDeckComponent,
+    ModalDialogComponent,
+    StickyBottomDockComponent,
+    StickyTopNavbarComponent,
+  ],
   template: `
     <div class="min-h-screen flex justify-center bg-dark-surface">
-      <div class="w-full max-w-[390px] min-h-screen bg-dark-surface aura-canvas-admin flex flex-col justify-between px-page-margin py-gutter-lg gap-gutter-lg">
+      <div class="relative w-full max-w-[390px] min-h-screen bg-transparent aura-canvas-admin flex flex-col justify-between px-page-margin py-0 gap-gutter-lg overflow-x-clip">
+        <div class="aura-stage" aria-hidden="true"></div>
 
         <!-- Top Contextual Header -->
-        <header class="flex items-center justify-between gap-gutter-sm">
+        <app-sticky-top-navbar>
           <a
             routerLink="/"
             aria-label="Crea una nuova stanza"
-            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
+            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
           >
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
           </a>
 
-          <div class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant px-gutter-md py-gutter-sm">
+          <div class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-sm">
             <span class="material-symbols-outlined text-label-lg text-dark-amber" aria-hidden="true">admin_panel_settings</span>
             <span class="font-label text-label-sm text-dark-on-surface">Pannello Admin</span>
           </div>
@@ -38,19 +60,19 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
             type="button"
             (click)="shareAdminLink()"
             aria-label="Condividi link admin"
-            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
+            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
           >
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">share</span>
           </button>
-        </header>
+        </app-sticky-top-navbar>
 
         @if (loading()) {
-          <main class="flex flex-col items-center justify-center gap-gutter-md my-auto py-section">
+          <main class="relative z-10 flex flex-col items-center justify-center gap-gutter-md my-auto py-section pb-gutter-lg">
             <div class="w-12 h-12 rounded-full border-2 border-dark-primary border-t-transparent animate-spin"></div>
             <p class="font-body text-body-md text-dark-on-surface-variant">Caricamento stanza...</p>
           </main>
         } @else if (loadError()) {
-          <main class="flex flex-col items-center text-center gap-gutter-md my-auto py-section">
+          <main class="relative z-10 flex flex-col items-center text-center gap-gutter-md my-auto py-section pb-gutter-lg">
             <span class="material-symbols-outlined text-display-lg text-dark-error" aria-hidden="true">link_off</span>
             <h1 class="font-display text-headline-lg-mobile text-dark-on-surface">Stanza non trovata</h1>
             <p class="font-body text-body-md text-dark-on-surface-variant">{{ loadError() }}</p>
@@ -63,7 +85,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
           </main>
         } @else {
           @if (room(); as r) {
-          <main class="flex flex-col gap-gutter-lg animate-surface-enter">
+          <main class="relative z-10 flex flex-col gap-gutter-lg animate-surface-enter">
 
             @if (justCreated()) {
               <div class="rounded-lg bg-dark-secondary-container text-dark-on-secondary-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
@@ -74,60 +96,79 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
               </div>
             }
 
-            <!-- Room Summary Collectible Card with Vertical Side-Tab -->
-            <section class="rounded-xl bg-dark-surface-container border border-dark-outline-variant overflow-hidden grid grid-cols-[1fr_44px]">
-              <div class="p-gutter-lg flex flex-col gap-gutter-md min-w-0">
-                <div class="flex items-center gap-gutter-sm flex-wrap">
-                  @if (r.status === 'DRAWN') {
-                    <span role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container px-gutter-md py-gutter-xs font-label text-label-sm">
-                      <span>Sorteggio avviato</span>
-                    </span>
-                  } @else if (r.participants.length >= r.minParticipants) {
-                    <span role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container px-gutter-md py-gutter-xs font-label text-label-sm">
-                      <span>Pronta per il sorteggio</span>
-                    </span>
-                  } @else {
-                    <span role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-amber-container text-dark-on-amber-container px-gutter-md py-gutter-xs font-label text-label-sm">
-                      <span>Servono almeno {{ r.minParticipants }} persone</span>
-                    </span>
-                  }
+            <!-- Room Summary Draggable Card Deck (grows up to 3 fanned cards as links are added) -->
+            <app-interactive-card-deck
+              #adminDeck
+              [active]="true"
+              [cards]="stackedDeckCards()"
+              [animateNewCards]="true"
+            >
+              <section class="relative w-full rounded-xl bg-dark-surface-container overflow-hidden grid grid-cols-[1fr_44px]">
+                <div class="p-gutter-md flex flex-col gap-gutter-sm min-w-0">
+                  <div class="flex items-center justify-between gap-gutter-xs flex-wrap">
+                    @if (r.status === 'DRAWN') {
+                      <span role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container px-gutter-md py-gutter-xs font-label text-label-sm">
+                        <span>Sorteggio avviato</span>
+                      </span>
+                    } @else if (r.participants.length >= r.minParticipants) {
+                      <span role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container px-gutter-md py-gutter-xs font-label text-label-sm">
+                        <span>Pronta per il sorteggio</span>
+                      </span>
+                    } @else {
+                      <span role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-amber-container text-dark-on-amber-container px-gutter-md py-gutter-xs font-label text-label-sm">
+                        <span>Servono almeno {{ r.minParticipants }} persone</span>
+                      </span>
+                    }
 
-                  <span role="status" class="inline-flex items-center justify-center rounded-full bg-dark-primary text-dark-on-primary px-gutter-sm py-gutter-xs font-mono text-mono-md tabular-nums">
-                    {{ r.participants.length }}
-                  </span>
+                    <span role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high text-dark-primary px-gutter-md py-gutter-xs font-label text-label-sm tabular-nums">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">group</span>
+                      <span>{{ participantCountLabel() }}</span>
+                    </span>
+                  </div>
+
+                  <div class="flex flex-col gap-gutter-sm">
+                    <h1 class="font-display text-display-md-mobile text-dark-primary text-balance break-words">
+                      {{ r.name }}
+                    </h1>
+
+                    @if (r.budgetEur || r.eventInfo) {
+                      <div class="flex items-center gap-gutter-xs flex-wrap">
+                        @if (r.budgetEur) {
+                          <span class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-xs font-mono text-mono-md text-dark-amber tabular-nums">
+                            Budget €0–{{ r.budgetEur }}
+                          </span>
+                        }
+                        @if (r.eventInfo) {
+                          <span class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-xs font-label text-label-sm text-dark-on-surface-variant">
+                            <span class="material-symbols-outlined text-body-md text-dark-secondary" aria-hidden="true">event</span>
+                            <span>{{ r.eventInfo }}</span>
+                          </span>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <div class="flex items-center gap-gutter-sm rounded-md bg-dark-surface-container-high px-gutter-md py-gutter-sm">
+                    <span class="material-symbols-outlined text-title-md text-dark-primary shrink-0" aria-hidden="true">visibility_off</span>
+                    <p class="font-label text-label-sm text-dark-on-surface-variant">
+                      {{ r.adminParticipates
+                        ? 'Modalità cieca: partecipi ma non vedi i nomi pescati dagli altri.'
+                        : 'Modalità cieca: gli abbinamenti restano segreti anche per chi gestisce la stanza.' }}
+                    </p>
+                  </div>
                 </div>
 
-                <div class="flex flex-col gap-gutter-xs">
-                  <h1 class="font-display text-display-md-mobile text-dark-primary text-balance break-words">
-                    {{ r.name }}
-                  </h1>
-                  <p class="font-body text-body-md text-dark-on-surface-variant">
-                    {{ roomSubtitle() }}
-                  </p>
+                <!-- Vertical Collectible Side Ribbon -->
+                <div class="bg-dark-primary text-dark-on-primary flex flex-col items-center justify-between gap-gutter-sm py-gutter-md px-gutter-xs">
+                  <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">celebration</span>
+                  <span class="vertical-tab-text font-headline text-label-sm tracking-wider whitespace-nowrap">BABBO SEGRETO</span>
+                  <span class="vertical-tab-text font-mono text-label-sm font-semibold tabular-nums shrink-0">2026</span>
                 </div>
-
-                <div class="flex items-center gap-gutter-sm rounded-md bg-dark-surface-container-high px-gutter-md py-gutter-sm">
-                  <span class="material-symbols-outlined text-title-md text-dark-primary shrink-0" aria-hidden="true">visibility_off</span>
-                  <p class="font-label text-label-sm text-dark-on-surface-variant">
-                    {{ r.adminParticipates
-                      ? 'Modalità cieca: partecipi ma non vedi i nomi pescati dagli altri.'
-                      : 'Modalità cieca: gli abbinamenti restano segreti anche per chi gestisce la stanza.' }}
-                  </p>
-                </div>
-              </div>
-
-              <!-- Vertical Collectible Side Ribbon -->
-              <div class="bg-dark-primary text-dark-on-primary flex flex-col items-center justify-between py-gutter-md px-gutter-xs">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">celebration</span>
-                <span class="vertical-tab-text font-headline text-label-sm tracking-wider">BABBO SEGRETO 2026</span>
-                <span class="font-mono text-mono-md tabular-nums">
-                  {{ r.budgetEur ? '€' + r.budgetEur : '🎁' }}
-                </span>
-              </div>
-            </section>
+              </section>
+            </app-interactive-card-deck>
 
             <!-- Admin Shareable Link Strip -->
-            <section class="rounded-lg bg-dark-surface-container-high border border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <section class="rounded-lg bg-dark-surface-container-high/90 p-gutter-md flex items-center justify-between gap-gutter-sm">
               <div class="flex flex-col gap-gutter-xs min-w-0">
                 <span class="font-label text-label-sm text-dark-amber">Link Admin (accesso condiviso)</span>
                 <span class="font-mono text-mono-md text-dark-on-surface truncate">{{ adminShortUrl() }}</span>
@@ -148,7 +189,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
 
             <!-- Inline Add Participant (only while OPEN) -->
             @if (r.status === 'OPEN') {
-              <section class="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <section class="rounded-xl bg-dark-surface-container/90 p-gutter-md flex flex-col gap-gutter-sm">
                 <div class="flex items-center justify-between gap-gutter-sm">
                   <span class="font-label text-label-lg text-dark-on-surface">Aggiungi partecipante</span>
                   <span class="font-label text-label-sm text-dark-on-surface-variant">Stanza aperta</span>
@@ -161,7 +202,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
                     (keydown.enter)="addParticipant($event)"
                     maxlength="80"
                     placeholder="Nome amico (es. Matteo E.)"
-                    class="flex-1 min-w-0 rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-sm font-body text-body-md focus:outline-none focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
+                    class="flex-1 min-w-0 rounded-md border-0 bg-dark-surface-container-high text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-sm font-body text-body-md focus:outline-none focus:ring-1 focus:ring-dark-primary"
                   >
                   <button
                     type="button"
@@ -191,7 +232,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
               </div>
 
               @if (r.participants.length === 0) {
-                <div class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg text-center">
+                <div class="rounded-lg bg-dark-surface-container/90 p-gutter-lg text-center">
                   <p class="font-body text-body-md text-dark-on-surface-variant">
                     Nessun partecipante ancora. Aggiungi almeno 3 persone qui sopra per preparare il sorteggio.
                   </p>
@@ -199,11 +240,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
               } @else {
                 <div class="flex flex-col gap-gutter-sm">
                   @for (p of r.participants; track p.id) {
-                    <article
-                      [class]="p.isAdmin
-                        ? 'w-full rounded-lg bg-dark-surface-container-high border border-dark-primary p-gutter-md flex items-center justify-between gap-gutter-sm'
-                        : 'w-full rounded-lg bg-dark-surface-container-high border border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm'"
-                    >
+                    <article class="w-full rounded-lg bg-dark-surface-container-high/90 p-gutter-md flex items-center justify-between gap-gutter-sm">
                       <header class="flex flex-col gap-gutter-xs min-w-0">
                         <div class="flex items-center gap-gutter-xs flex-wrap">
                           <h3 class="font-title text-title-md text-dark-on-surface truncate">{{ p.displayName }}</h3>
@@ -272,7 +309,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
           </main>
 
           <!-- Bottom Draw Trigger -->
-          <footer class="flex flex-col gap-gutter-sm pt-gutter-sm">
+          <app-sticky-bottom-dock>
             @if (r.status === 'DRAWN') {
               <div class="rounded-lg bg-dark-secondary-container text-dark-on-secondary-container px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">task_alt</span>
@@ -308,7 +345,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
                 <span>Avvia il sorteggio</span>
               </button>
             }
-          </footer>
+          </app-sticky-bottom-dock>
           }
         }
 
@@ -326,7 +363,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
         <button
           type="button"
           (click)="confirmDrawOpen.set(false)"
-          class="flex-1 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface py-gutter-sm font-label text-label-lg"
+          class="flex-1 rounded-full bg-dark-surface-container-high text-dark-on-surface py-gutter-sm font-label text-label-lg hover:bg-dark-surface-bright transition-colors"
         >
           Annulla
         </button>
@@ -359,23 +396,37 @@ export class AdminRoomPageComponent implements OnInit {
   readonly confirmDrawOpen = signal(false);
   readonly justCreated = signal(false);
 
+  @ViewChild('adminDeck') private adminDeck?: InteractiveCardDeckComponent;
+
   readonly adminParticipant = computed(() =>
     this.room()?.participants.find((p) => p.isAdmin) ?? null,
   );
 
-  readonly roomSubtitle = computed(() => {
-    const r = this.room();
-    if (!r) return '';
-    const parts: string[] = [];
-    if (r.budgetEur) {
-      parts.push(`Budget €${r.budgetEur}`);
-    }
-    if (r.eventInfo) {
-      parts.push(r.eventInfo);
-    }
-    parts.push(r.status === 'DRAWN' ? 'Sorteggio completato' : 'In preparazione');
-    return parts.join(' · ');
+  readonly participantCountLabel = computed(() => {
+    const n = this.room()?.participants.length ?? 0;
+    return n === 1 ? '1 partecipante' : `${n} partecipanti`;
   });
+
+  readonly extraParticipants = computed(() => {
+    const participants = this.room()?.participants ?? [];
+    if (participants.length <= 1) return [];
+    return participants.slice(1).slice(-MAX_VISIBLE_STACK_CARDS).reverse();
+  });
+
+  readonly stackedDeckCards = computed<DeckCardSpec[]>(() =>
+    this.extraParticipants().map((p, index) => {
+      const depth = index + 1;
+      return {
+        id: p.id,
+        bgClass: DECK_COLORS[index % DECK_COLORS.length],
+        baseX: depth * 4.5,
+        baseY: depth * 6.5,
+        baseRot: Number(((depth % 2 === 1 ? 0.65 : -0.55) * (0.7 + depth * 0.14)).toFixed(2)),
+        baseScale: Number((1 - depth * 0.011).toFixed(3)),
+        opacity: Number(Math.max(0.72, 0.96 - (depth - 1) * 0.045).toFixed(2)),
+      };
+    }),
+  );
 
   ngOnInit(): void {
     this.justCreated.set(this.route.snapshot.queryParamMap.get('created') === '1');
@@ -436,6 +487,7 @@ export class AdminRoomPageComponent implements OnInit {
         this.room.update((r) =>
           r ? { ...r, participants: [...r.participants, added] } : r,
         );
+        this.adminDeck?.bump();
         this.newParticipant.set('');
         this.mutating.set(false);
       },

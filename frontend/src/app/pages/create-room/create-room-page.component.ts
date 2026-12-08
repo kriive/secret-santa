@@ -4,27 +4,30 @@ import { Router } from '@angular/router';
 
 import { extractApiError, SecretSantaApiService } from '../../api/secret-santa-api.service';
 import { ModalDialogComponent } from '../../shared/components/modal-dialog.component';
+import { StickyBottomDockComponent } from '../../shared/components/sticky-bottom-dock.component';
+import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-navbar.component';
 
 @Component({
   selector: 'app-create-room-page',
   standalone: true,
-  imports: [FormsModule, ModalDialogComponent],
+  imports: [FormsModule, ModalDialogComponent, StickyBottomDockComponent, StickyTopNavbarComponent],
   template: `
     <div class="min-h-screen flex justify-center bg-dark-surface">
-      <div class="w-full max-w-[390px] min-h-screen bg-dark-surface aura-canvas-create flex flex-col justify-between px-page-margin py-gutter-lg gap-gutter-lg">
+      <div class="relative w-full max-w-[390px] min-h-screen bg-transparent aura-canvas-create flex flex-col justify-between px-page-margin py-0 gap-gutter-lg overflow-x-clip">
+        <div class="aura-stage" aria-hidden="true"></div>
 
         <!-- Top Navigation Bar -->
-        <header class="flex items-center justify-between gap-gutter-sm">
+        <app-sticky-top-navbar>
           <button
             type="button"
             (click)="infoModalOpen.set(true)"
             aria-label="Informazioni app"
-            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
+            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
           >
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">redeem</span>
           </button>
 
-          <div class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant px-gutter-md py-gutter-sm">
+          <div class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-sm">
             <span class="material-symbols-outlined text-label-lg text-dark-secondary" aria-hidden="true">auto_awesome</span>
             <span class="font-label text-label-sm text-dark-on-surface">Edizione 2026</span>
           </div>
@@ -33,16 +36,16 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
             type="button"
             (click)="rulesModalOpen.set(true)"
             aria-label="Regole del gioco"
-            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
+            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
           >
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">help</span>
           </button>
-        </header>
+        </app-sticky-top-navbar>
 
         <!-- Main Content -->
-        <main class="flex flex-col gap-gutter-lg">
+        <main class="relative z-10 flex flex-col gap-gutter-lg">
           <section class="flex flex-col items-center text-center gap-gutter-md">
-            <div class="w-40 h-40 rounded-xl overflow-hidden border border-dark-outline-variant bg-dark-surface-container-low">
+            <div class="w-40 h-40 rounded-xl overflow-hidden bg-dark-surface-container-low">
               <img
                 src="/assets/images/hero-gift-objects.jpg"
                 alt="Oggetti 3D iridescenti per Babbo Segreto"
@@ -69,13 +72,13 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
                 (ngModelChange)="roomName.set($event)"
                 maxlength="120"
                 placeholder="Es. Cena di Natale 2026"
-                class="w-full rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-md font-body text-body-lg focus:outline-none focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
+                class="w-full rounded-md border-0 bg-dark-surface-container-high text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-md font-body text-body-lg focus:outline-none focus:ring-1 focus:ring-dark-primary"
               >
             </label>
 
             <div class="grid grid-cols-2 gap-gutter-md">
               <label class="w-full flex flex-col gap-gutter-xs">
-                <span class="font-label text-label-lg text-dark-on-surface">Budget (opz.)</span>
+                <span class="font-label text-label-lg text-dark-on-surface">Massimo</span>
                 <div class="relative flex items-center">
                   <span aria-hidden="true" class="material-symbols-outlined absolute left-gutter-md text-dark-amber text-title-lg">euro</span>
                   <input
@@ -86,9 +89,12 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
                     max="100000"
                     inputmode="numeric"
                     placeholder="25"
-                    class="w-full rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-on-surface-variant pl-10 pr-gutter-md py-gutter-md font-mono text-mono-md tabular-nums focus:outline-none focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
+                    class="w-full rounded-md border-0 bg-dark-surface-container-high text-dark-on-surface placeholder:text-dark-on-surface-variant pl-10 pr-gutter-md py-gutter-md font-mono text-mono-md tabular-nums focus:outline-none focus:ring-1 focus:ring-dark-primary"
                   >
                 </div>
+                <span class="font-label text-label-sm text-dark-on-surface-variant">
+                  {{ budgetHintLabel() }}
+                </span>
               </label>
 
               <label class="w-full flex flex-col gap-gutter-xs">
@@ -101,14 +107,14 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
                     (ngModelChange)="eventInfo.set($event)"
                     maxlength="200"
                     placeholder="24 dic · Cena"
-                    class="w-full rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-on-surface-variant pl-10 pr-gutter-md py-gutter-md font-body text-body-md focus:outline-none focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
+                    class="w-full rounded-md border-0 bg-dark-surface-container-high text-dark-on-surface placeholder:text-dark-on-surface-variant pl-10 pr-gutter-md py-gutter-md font-body text-body-md focus:outline-none focus:ring-1 focus:ring-dark-primary"
                   >
                 </div>
               </label>
             </div>
 
             <!-- Admin Participation Toggle Card -->
-            <div class="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+            <div class="rounded-xl bg-dark-surface-container/90 p-gutter-md flex flex-col gap-gutter-md">
               <div class="flex items-center justify-between gap-gutter-md">
                 <div class="flex flex-col gap-gutter-xs">
                   <div class="flex items-center gap-gutter-sm">
@@ -149,17 +155,17 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
                     (ngModelChange)="adminName.set($event)"
                     maxlength="80"
                     placeholder="Es. Marco"
-                    class="w-full rounded-md bg-dark-surface-container-high border border-dark-primary/60 text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-sm font-body text-body-lg focus:outline-none focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
+                    class="w-full rounded-md border-0 bg-dark-surface-container-high text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-sm font-body text-body-lg focus:outline-none focus:ring-1 focus:ring-dark-primary"
                   >
                 </label>
               }
             </div>
 
             <!-- Dynamic Participants Card -->
-            <div class="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="rounded-xl bg-dark-surface-container/90 p-gutter-md flex flex-col gap-gutter-sm">
               <div class="flex items-center justify-between gap-gutter-sm">
                 <span class="font-label text-label-lg text-dark-on-surface">
-                  Chi partecipa? ({{ totalCount() }})
+                  Partecipanti ({{ totalCount() }})
                 </span>
                 <span class="font-label text-label-sm text-dark-on-surface-variant">
                   Min. 3 per il sorteggio
@@ -174,7 +180,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
                   (keydown.enter)="addParticipant($event)"
                   maxlength="80"
                   placeholder="Nome partecipante (es. Giulia F.)"
-                  class="flex-1 min-w-0 rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-sm font-body text-body-md focus:outline-none focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
+                  class="flex-1 min-w-0 rounded-md border-0 bg-dark-surface-container-high text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-sm font-body text-body-md focus:outline-none focus:ring-1 focus:ring-dark-primary"
                 >
                 <button
                   type="button"
@@ -189,12 +195,12 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
               @if (totalCount() > 0) {
                 <div class="flex flex-wrap gap-gutter-sm pt-gutter-xs">
                   @if (adminParticipates() && adminName().trim()) {
-                    <span class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-primary px-gutter-md py-gutter-xs font-label text-label-sm text-dark-primary">
+                    <span class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-xs font-label text-label-sm text-dark-primary">
                       <span>{{ adminName().trim() }} (Tu)</span>
                     </span>
                   }
                   @for (person of participants(); track $index) {
-                    <span class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant pl-gutter-md pr-gutter-sm py-gutter-xs font-label text-label-sm text-dark-on-surface">
+                    <span class="inline-flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-high pl-gutter-md pr-gutter-sm py-gutter-xs font-label text-label-sm text-dark-on-surface">
                       <span>{{ person }}</span>
                       <button
                         type="button"
@@ -217,7 +223,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
         </main>
 
         <!-- Bottom Action Dock -->
-        <footer class="flex flex-col gap-gutter-sm pt-gutter-sm">
+        <app-sticky-bottom-dock>
           @if (errorMessage()) {
             <div role="alert" class="rounded-lg bg-dark-error-container text-dark-on-error-container px-gutter-md py-gutter-sm font-label text-label-sm flex items-center gap-gutter-sm">
               <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">error</span>
@@ -238,7 +244,7 @@ import { ModalDialogComponent } from '../../shared/components/modal-dialog.compo
           <p class="font-label text-label-sm text-dark-on-surface-variant text-center">
             Chiunque abbia il link admin potrà gestire questa stanza.
           </p>
-        </footer>
+        </app-sticky-bottom-dock>
 
       </div>
     </div>
@@ -281,6 +287,18 @@ export class CreateRoomPageComponent {
   readonly totalCount = computed(() => {
     const adminCount = this.adminParticipates() && this.adminName().trim().length > 0 ? 1 : 0;
     return adminCount + this.participants().length;
+  });
+
+  readonly budgetHintLabel = computed(() => {
+    const raw = this.budgetInput();
+    if (raw === null || raw === '' || raw === undefined) {
+      return 'Budget libero';
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 1) {
+      return 'Budget libero';
+    }
+    return `Budget da €0 a €${Math.round(n)}`;
   });
 
   toggleAdminParticipates(): void {
@@ -330,7 +348,6 @@ export class CreateRoomPageComponent {
       return;
     }
 
-    // Include any un-submitted text sitting in the quick-add input.
     const pending = this.newParticipantName().trim();
     const finalParticipants = [...this.participants()];
     if (pending) {

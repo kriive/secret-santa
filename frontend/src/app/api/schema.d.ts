@@ -173,6 +173,9 @@ export interface components {
             eventInfo: string;
             status: components["schemas"]["RoomStatus"];
             participantCount: number;
+            minParticipants: number;
+            organizerName?: string | null;
+            participantNames: string[];
             /** Format: date-time */
             drawnAt?: string | null;
         };

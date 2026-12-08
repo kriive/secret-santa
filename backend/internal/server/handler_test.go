@@ -237,13 +237,25 @@ func (m *memoryStore) GetParticipantView(_ context.Context, participantToken str
 		return api.ParticipantViewResponse{}, store.ErrNotFound
 	}
 	entry.p.opened = true
+	participantNames := make([]string, 0, len(entry.room.participants))
+	var organizerName *string
+	for _, p := range entry.room.participants {
+		participantNames = append(participantNames, p.displayName)
+		if p.isAdmin {
+			nameCopy := p.displayName
+			organizerName = &nameCopy
+		}
+	}
 	resp := api.ParticipantViewResponse{
 		Room: api.ParticipantRoomSummary{
 			Name:             entry.room.name,
 			BudgetEur:        entry.room.budgetEur,
 			EventInfo:        entry.room.eventInfo,
 			Status:           entry.room.status,
-			ParticipantCount: len(entry.room.participants),
+			ParticipantCount: len(participantNames),
+			MinParticipants:  secret.MinParticipants,
+			OrganizerName:    organizerName,
+			ParticipantNames: participantNames,
 			DrawnAt:          entry.room.drawnAt,
 		},
 		Me: api.ParticipantSelf{
@@ -431,6 +443,15 @@ func TestEndToEndFlow_AndBlindAdminInvariant(t *testing.T) {
 		}
 		if view.Assignment.DisplayName == p.DisplayName {
 			t.Fatalf("self-pairing for %s", p.DisplayName)
+		}
+		if view.Room.OrganizerName == nil || *view.Room.OrganizerName != "Marco" {
+			t.Fatalf("expected organizerName Marco, got %v", view.Room.OrganizerName)
+		}
+		if len(view.Room.ParticipantNames) != 3 {
+			t.Fatalf("expected 3 participantNames, got %v", view.Room.ParticipantNames)
+		}
+		if view.Room.MinParticipants != secret.MinParticipants {
+			t.Fatalf("expected minParticipants %d, got %d", secret.MinParticipants, view.Room.MinParticipants)
 		}
 		assignedTo[p.DisplayName] = view.Assignment.DisplayName
 	}

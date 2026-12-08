@@ -13,7 +13,7 @@ import { Component, input, output } from '@angular/core';
         [attr.aria-labelledby]="'modal-title'"
       >
         <div
-          class="w-full max-w-[390px] rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md animate-surface-enter"
+          class="w-full max-w-[390px] rounded-xl bg-dark-surface-container shadow-2xl p-gutter-lg flex flex-col gap-gutter-md animate-surface-enter"
           (click)="$event.stopPropagation()"
         >
           <header class="flex items-center justify-between gap-gutter-sm">
@@ -24,7 +24,7 @@ import { Component, input, output } from '@angular/core';
               type="button"
               (click)="closed.emit()"
               aria-label="Chiudi finestra"
-              class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change"
+              class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-bright transition-colors duration-state-change"
             >
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
             </button>
