@@ -263,7 +263,7 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
 
     <app-modal-dialog [open]="rulesModalOpen()" title="Come funziona" (closed)="rulesModalOpen.set(false)">
       <p><strong class="text-dark-on-surface">1. Crea la stanza:</strong> scegli nome, eventuale budget e decidi se partecipi anche tu.</p>
-      <p><strong class="text-dark-on-surface">2. Invia i link segreti:</strong> manda a ogni persona il suo link unico. Prima del sorteggio può lasciare un indizio regalo.</p>
+      <p><strong class="text-dark-on-surface">2. Invia i link segreti:</strong> manda a ogni persona il suo link unico per entrare nella sala d'attesa.</p>
       <p><strong class="text-dark-on-surface">3. Avvia il sorteggio:</strong> con almeno 3 partecipanti puoi lanciare l'estrazione casuale. Ogni link rivelerà il proprio destinatario!</p>
     </app-modal-dialog>
   `,

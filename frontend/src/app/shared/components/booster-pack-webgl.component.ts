@@ -418,7 +418,7 @@ void main() {
               <span class="vertical-tab-text font-headline text-headline-md tracking-tight text-dark-inverse-on-surface">
                 {{ editionLabel() }}
               </span>
-              <span class="font-mono text-mono-md text-dark-inverse-on-surface tabular-nums">
+              <span class="vertical-tab-text font-mono text-mono-md text-dark-inverse-on-surface tabular-nums">
                 N.{{ slotLabel() }}
               </span>
             </div>
@@ -1180,20 +1180,24 @@ export class BoosterPackWebglComponent implements AfterViewInit, OnChanges, OnDe
     ctx.stroke();
 
     ctx.save();
-    ctx.translate(bandCenterX, 468);
+    ctx.translate(bandCenterX, 442);
     ctx.rotate(-Math.PI / 2);
     ctx.fillStyle = '#1B1B20';
-    ctx.font = '700 32px Unbounded, sans-serif';
+    ctx.font = '700 30px Unbounded, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(this.editionLabel(), 0, 0);
     ctx.restore();
 
+    ctx.save();
+    ctx.translate(bandCenterX, H - 104);
+    ctx.rotate(-Math.PI / 2);
     ctx.fillStyle = '#1B1B20';
     ctx.font = '600 26px "Source Code Pro", monospace';
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(`N.${this.slotLabel()}`, bandCenterX, H - 82);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`N.${this.slotLabel()}`, 0, 0);
+    ctx.restore();
 
     return c;
   }

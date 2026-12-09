@@ -158,11 +158,11 @@ const DECK_COLORS = [
                   </div>
                 </div>
 
-                <!-- Vertical Collectible Side Ribbon -->
-                <div class="bg-dark-primary text-dark-on-primary flex flex-col items-center justify-between gap-gutter-sm py-gutter-md px-gutter-xs">
-                  <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">celebration</span>
-                  <span class="vertical-tab-text font-headline text-label-sm tracking-wider whitespace-nowrap">BABBO SEGRETO</span>
-                  <span class="vertical-tab-text font-mono text-label-sm font-semibold tabular-nums shrink-0">2026</span>
+                <!-- Reflective Silver Collectible Side Ribbon (reacts to movement) -->
+                <div class="relative z-10 reflective-silver-strip flex flex-col items-center justify-between gap-gutter-sm py-gutter-md px-gutter-xs">
+                  <span class="relative z-10 material-symbols-outlined text-title-md shrink-0" aria-hidden="true">celebration</span>
+                  <span class="relative z-10 vertical-tab-text font-headline text-label-sm tracking-wider whitespace-nowrap">BABBO SEGRETO</span>
+                  <span class="relative z-10 vertical-tab-text font-mono text-label-sm font-semibold tabular-nums shrink-0">2026</span>
                 </div>
               </section>
             </app-interactive-card-deck>
@@ -247,11 +247,6 @@ const DECK_COLORS = [
                           @if (p.isAdmin) {
                             <span class="inline-flex items-center rounded-full bg-dark-primary text-dark-on-primary px-gutter-sm py-[2px] font-label text-label-sm">
                               Tu
-                            </span>
-                          }
-                          @if (p.hasHint) {
-                            <span class="inline-flex items-center rounded-full bg-dark-secondary-container text-dark-on-secondary-container px-gutter-sm py-[2px] font-label text-label-sm">
-                              Indizio
                             </span>
                           }
                           @if (p.opened) {

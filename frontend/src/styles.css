@@ -15,6 +15,9 @@
   user-select: none;
 }
 
+/* ========================================================================== */
+/* Gently Breathing Ambient Aurora Backgrounds                                */
+/* ========================================================================== */
 .aura-stage {
   position: fixed;
   top: 0;
@@ -32,84 +35,85 @@
 .aura-stage::after {
   content: '';
   position: absolute;
-  inset: -18%;
+  inset: -20%;
   pointer-events: none;
   will-change: transform, opacity;
+  filter: blur(18px);
 }
 
 .aura-stage::before {
   background-image: var(--aura-layer-a);
-  animation: auraDriftA 18s ease-in-out infinite alternate;
+  animation: auraBreatheA 12s ease-in-out infinite alternate;
 }
 
 .aura-stage::after {
   background-image: var(--aura-layer-b);
-  animation: auraDriftB 24s ease-in-out infinite alternate;
+  animation: auraBreatheB 15s ease-in-out infinite alternate;
 }
 
 .aura-canvas-create {
   --aura-layer-a:
-    radial-gradient(circle at 82% 10%, rgba(177, 161, 255, 0.24) 0%, transparent 44%),
-    radial-gradient(circle at 78% 80%, rgba(255, 110, 130, 0.17) 0%, transparent 46%);
+    radial-gradient(circle at 82% 12%, rgba(177, 161, 255, 0.31) 0%, transparent 48%),
+    radial-gradient(circle at 78% 80%, rgba(255, 110, 130, 0.23) 0%, transparent 50%);
   --aura-layer-b:
-    radial-gradient(circle at 14% 30%, rgba(196, 243, 60, 0.15) 0%, transparent 42%),
-    radial-gradient(circle at 22% 76%, rgba(255, 185, 81, 0.11) 0%, transparent 44%);
+    radial-gradient(circle at 14% 30%, rgba(196, 243, 60, 0.21) 0%, transparent 46%),
+    radial-gradient(circle at 22% 78%, rgba(255, 185, 81, 0.16) 0%, transparent 48%);
 }
 
 .aura-canvas-admin {
   --aura-layer-a:
-    radial-gradient(circle at 16% 12%, rgba(196, 243, 60, 0.17) 0%, transparent 42%),
-    radial-gradient(circle at 88% 34%, rgba(177, 161, 255, 0.22) 0%, transparent 46%);
+    radial-gradient(circle at 16% 12%, rgba(196, 243, 60, 0.23) 0%, transparent 46%),
+    radial-gradient(circle at 88% 34%, rgba(177, 161, 255, 0.30) 0%, transparent 50%);
   --aura-layer-b:
-    radial-gradient(circle at 52% 88%, rgba(255, 185, 81, 0.14) 0%, transparent 46%),
-    radial-gradient(circle at 18% 66%, rgba(177, 161, 255, 0.12) 0%, transparent 42%);
+    radial-gradient(circle at 52% 88%, rgba(255, 185, 81, 0.21) 0%, transparent 50%),
+    radial-gradient(circle at 18% 66%, rgba(177, 161, 255, 0.18) 0%, transparent 46%);
 }
 
 .aura-canvas-waiting {
   --aura-layer-a:
-    radial-gradient(circle at 82% 14%, rgba(255, 110, 130, 0.21) 0%, transparent 44%),
-    radial-gradient(circle at 14% 40%, rgba(177, 161, 255, 0.23) 0%, transparent 46%);
+    radial-gradient(circle at 20% 16%, rgba(177, 161, 255, 0.34) 0%, transparent 50%),
+    radial-gradient(circle at 84% 52%, rgba(255, 110, 130, 0.28) 0%, transparent 52%);
   --aura-layer-b:
-    radial-gradient(circle at 78% 84%, rgba(196, 243, 60, 0.15) 0%, transparent 42%),
-    radial-gradient(circle at 30% 82%, rgba(255, 185, 81, 0.11) 0%, transparent 44%);
+    radial-gradient(circle at 24% 84%, rgba(196, 243, 60, 0.25) 0%, transparent 48%),
+    radial-gradient(circle at 80% 18%, rgba(255, 185, 81, 0.20) 0%, transparent 46%);
 }
 
 .aura-canvas-reveal {
   --aura-layer-a:
-    radial-gradient(circle at 20% 14%, rgba(177, 161, 255, 0.28) 0%, transparent 48%),
-    radial-gradient(circle at 82% 76%, rgba(255, 110, 130, 0.21) 0%, transparent 48%);
+    radial-gradient(circle at 20% 14%, rgba(177, 161, 255, 0.34) 0%, transparent 50%),
+    radial-gradient(circle at 82% 76%, rgba(255, 110, 130, 0.27) 0%, transparent 52%);
   --aura-layer-b:
-    radial-gradient(circle at 18% 86%, rgba(196, 243, 60, 0.15) 0%, transparent 44%),
-    radial-gradient(circle at 80% 20%, rgba(177, 161, 255, 0.14) 0%, transparent 42%);
+    radial-gradient(circle at 18% 86%, rgba(196, 243, 60, 0.21) 0%, transparent 48%),
+    radial-gradient(circle at 80% 20%, rgba(177, 161, 255, 0.20) 0%, transparent 46%);
 }
 
-@keyframes auraDriftA {
+@keyframes auraBreatheA {
   0% {
-    transform: translate3d(-3%, -2%, 0) scale(0.97) rotate(-2deg);
-    opacity: 0.82;
+    transform: translate3d(-6%, -5%, 0) scale(0.91) rotate(-3deg);
+    opacity: 0.56;
   }
   50% {
-    transform: translate3d(3%, 2.5%, 0) scale(1.04) rotate(1.5deg);
+    transform: translate3d(6%, 4.5%, 0) scale(1.11) rotate(2.5deg);
     opacity: 1;
   }
   100% {
-    transform: translate3d(-1.5%, 4%, 0) scale(1.01) rotate(-1deg);
-    opacity: 0.88;
+    transform: translate3d(-3.5%, 6%, 0) scale(0.98) rotate(-1.5deg);
+    opacity: 0.72;
   }
 }
 
-@keyframes auraDriftB {
+@keyframes auraBreatheB {
   0% {
-    transform: translate3d(3.5%, 2%, 0) scale(1.03) rotate(2deg);
-    opacity: 0.72;
+    transform: translate3d(6.5%, 4%, 0) scale(1.10) rotate(3deg);
+    opacity: 0.94;
   }
   50% {
-    transform: translate3d(-3%, -2.5%, 0) scale(0.96) rotate(-2deg);
-    opacity: 0.96;
+    transform: translate3d(-6%, -5.5%, 0) scale(0.90) rotate(-2.5deg);
+    opacity: 0.50;
   }
   100% {
-    transform: translate3d(2%, -3.5%, 0) scale(1.05) rotate(1deg);
-    opacity: 0.78;
+    transform: translate3d(4%, -5%, 0) scale(1.07) rotate(1.5deg);
+    opacity: 0.84;
   }
 }
 
@@ -129,6 +133,166 @@
 .vertical-tab-text {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+}
+
+/* ========================================================================== */
+/* Reflective Metallic Silver Card Strip (Movement-only light reaction)       */
+/* ========================================================================== */
+.reflective-silver-strip {
+  position: relative;
+  overflow: hidden;
+  color: #1B1B20;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 1px,
+      rgba(95, 102, 130, 0.05) 1px,
+      rgba(95, 102, 130, 0.05) 3px
+    ),
+    linear-gradient(
+      180deg,
+      #D8DCE9 0%,
+      #FFFFFF 20%,
+      #B8C3DC 42%,
+      #F3E9FF 64%,
+      #C9D2E6 84%,
+      #F7F8FE 100%
+    );
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.88),
+    inset -1px 0 0 rgba(120, 128, 154, 0.26);
+}
+
+/* Holographic prism layer reacting purely to card tilt/drag */
+.reflective-silver-strip::before {
+  content: '';
+  position: absolute;
+  inset: -65%;
+  pointer-events: none;
+  background: linear-gradient(
+    138deg,
+    rgba(177, 161, 255, 0.50) 12%,
+    rgba(155, 232, 255, 0.44) 30%,
+    rgba(196, 243, 60, 0.38) 48%,
+    rgba(255, 185, 81, 0.34) 64%,
+    rgba(255, 110, 130, 0.44) 82%
+  );
+  mix-blend-mode: color-burn;
+  opacity: calc(0.14 + var(--card-glint, 0) * 0.64);
+  transform: translate3d(
+    calc(var(--card-tilt-x, 0) * 30%),
+    calc(var(--card-tilt-y, 0) * 36%),
+    0
+  );
+  will-change: transform, opacity;
+}
+
+/* Sharp silver-white specular reflection band (only appears on movement) */
+.reflective-silver-strip::after {
+  content: '';
+  position: absolute;
+  inset: -80% -40%;
+  pointer-events: none;
+  background: linear-gradient(
+    158deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.42) 42%,
+    rgba(255, 255, 255, 0.96) 49%,
+    rgba(220, 232, 255, 0.58) 55%,
+    transparent 67%
+  );
+  opacity: calc(var(--card-glint, 0) * 0.92);
+  transform: translate3d(
+    0,
+    calc(var(--card-tilt-y, 0) * 46% + var(--card-tilt-x, 0) * 30%),
+    0
+  );
+  will-change: transform, opacity;
+}
+
+/* ========================================================================== */
+/* Waiting Room Floating Participant Bubbles                                  */
+/* ========================================================================== */
+@keyframes floatSlowA {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(4px, -10px, 0);
+  }
+}
+
+@keyframes floatSlowB {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(-5px, 9px, 0);
+  }
+}
+
+@keyframes floatSlowC {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(-4px, -8px, 0);
+  }
+}
+
+@keyframes bubblePopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.28) translateY(20px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) translateY(-4px);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(0.96) translateY(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0px);
+  }
+}
+
+@keyframes pendingPulseRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+.float-a {
+  animation: floatSlowA 4.4s ease-in-out infinite;
+}
+
+.float-b {
+  animation: floatSlowB 5.1s ease-in-out infinite;
+}
+
+.float-c {
+  animation: floatSlowC 4.7s ease-in-out infinite;
+}
+
+.bubble-pop {
+  animation: bubblePopIn 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pending-ring {
+  animation: pendingPulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* Fallback CSS booster pack surface (used only if WebGL2 unavailable or reduced motion) */
@@ -192,7 +356,16 @@
   .aura-stage::before,
   .aura-stage::after,
   .animate-scroll-hint,
-  .animate-deck-card-in {
+  .animate-deck-card-in,
+  .float-a,
+  .float-b,
+  .float-c,
+  .bubble-pop,
+  .pending-ring {
     animation: none;
+  }
+  .aura-stage::before,
+  .aura-stage::after {
+    opacity: 0.78;
   }
 }

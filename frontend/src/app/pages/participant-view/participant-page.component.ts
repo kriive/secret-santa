@@ -1,5 +1,13 @@
-import { Component, OnInit, ViewChild, computed, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import {
@@ -15,11 +23,41 @@ import { MonogramAvatarComponent } from '../../shared/components/monogram-avatar
 import { StickyBottomDockComponent } from '../../shared/components/sticky-bottom-dock.component';
 import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-navbar.component';
 
+interface WaitingBubble {
+  key: string;
+  name: string;
+  initials: string;
+  isMe: boolean;
+  sizeClass: string;
+  colorClass: string;
+  floatClass: string;
+  staggerMs: number;
+  floatDelayMs: number;
+  offsetClass: string;
+}
+
+const OTHER_BUBBLE_COLORS = [
+  'bg-dark-amber text-dark-on-amber',
+  'bg-dark-tertiary text-dark-on-tertiary',
+  'bg-dark-secondary text-dark-on-secondary',
+  'bg-dark-primary-container text-dark-on-primary-container',
+  'bg-dark-inverse-primary text-dark-inverse-surface',
+] as const;
+
+const FLOAT_CLASSES = ['float-a', 'float-b', 'float-c'] as const;
+const OFFSET_CLASSES = ['mt-0', 'mt-3', '-mt-1', 'mt-2', '-mt-2'] as const;
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 @Component({
   selector: 'app-participant-page',
   standalone: true,
   imports: [
-    FormsModule,
     RouterLink,
     MonogramAvatarComponent,
     ModalDialogComponent,
@@ -37,13 +75,9 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
 
         @if (loading()) {
           <app-sticky-top-navbar>
-            <a
-              routerLink="/"
-              aria-label="Torna alla home"
-              class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
-            >
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
-            </a>
+            <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-primary shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">redeem</span>
+            </div>
             <div class="inline-flex items-center gap-gutter-sm rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-sm">
               <span class="material-symbols-outlined text-label-lg text-dark-tertiary" aria-hidden="true">lock</span>
               <span class="font-label text-label-sm text-dark-on-surface">Link segreto</span>
@@ -59,10 +93,10 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
           <app-sticky-top-navbar>
             <a
               routerLink="/"
-              aria-label="Torna alla home"
+              aria-label="Crea una nuova stanza"
               class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
             >
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">redeem</span>
             </a>
             <div class="inline-flex items-center gap-gutter-sm rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-sm">
               <span class="material-symbols-outlined text-label-lg text-dark-error" aria-hidden="true">link_off</span>
@@ -86,13 +120,13 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
           @if (view(); as v) {
             @if (v.room.status === 'OPEN') {
               <!-- ============================================================ -->
-              <!-- SCREEN 4: SALA D'ATTESA (BEFORE DRAW)                        -->
+              <!-- SCREEN 4: SALA D'ATTESA (PLAYFUL & VIBRANT)                  -->
               <!-- ============================================================ -->
               <app-sticky-top-navbar>
                 <button
                   type="button"
                   (click)="infoModalOpen.set(true)"
-                  aria-label="Informazioni stanza"
+                  aria-label="Guida e informazioni stanza"
                   class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
                 >
                   <span class="material-symbols-outlined text-title-lg" aria-hidden="true">redeem</span>
@@ -107,136 +141,108 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
 
                 <button
                   type="button"
-                  (click)="rulesModalOpen.set(true)"
-                  aria-label="Regole del sorteggio"
+                  (click)="replayBubblesAndRefresh()"
+                  aria-label="Ripeti animazione arrivi e aggiorna"
                   class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
                 >
-                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">help</span>
+                  <span
+                    class="material-symbols-outlined text-title-lg"
+                    [class.animate-spin]="refreshing()"
+                    aria-hidden="true"
+                  >replay</span>
                 </button>
               </app-sticky-top-navbar>
 
-              <main class="relative z-10 flex flex-col gap-gutter-lg animate-surface-enter">
-                <!-- Hero Invitation -->
-                <section class="flex flex-col items-center text-center gap-gutter-md">
-                  <div class="w-36 h-36 rounded-xl overflow-hidden bg-dark-surface-container-low">
-                    <img
-                      src="/assets/images/mystery-envelope.jpg"
-                      alt="Busta 3D iridescente per il tuo invito"
-                      class="w-full h-full object-cover"
-                    >
+              <main class="relative z-10 flex flex-col items-center gap-gutter-xl my-auto py-gutter-sm animate-surface-enter">
+                <!-- Airy Headline Block -->
+                <section class="flex flex-col items-center text-center gap-gutter-sm">
+                  <span
+                    role="status"
+                    class="inline-flex items-center gap-gutter-sm rounded-full bg-dark-secondary-container text-dark-on-secondary-container px-gutter-md py-gutter-xs font-label text-label-sm"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-dark-secondary animate-pulse" aria-hidden="true"></span>
+                    <span>{{ waitingCountLabel() }}</span>
+                  </span>
+
+                  <h1 class="font-display text-display-lg-mobile text-dark-primary text-balance">
+                    Ciao {{ v.me.displayName }}, ci sei!
+                  </h1>
+
+                  <p class="font-body text-body-md text-dark-on-surface-variant text-pretty max-w-[320px]">
+                    {{ waitingMessage() }}
+                  </p>
+                </section>
+
+                <!-- Vibrant Floating Participant Bubbles Arena -->
+                <section
+                  aria-label="Partecipanti nella stanza"
+                  class="w-full py-gutter-sm flex flex-col items-center gap-gutter-lg"
+                >
+                  <div class="w-full flex flex-wrap items-center justify-center gap-x-gutter-lg gap-y-gutter-md">
+                    @for (b of waitingBubbles(); track b.key) {
+                      <div [class]="'relative ' + b.offsetClass">
+                        <div
+                          [class]="'bubble-pop flex flex-col items-center gap-gutter-xs select-none ' + b.floatClass"
+                          [style.animationDelay]="b.staggerMs + 'ms, ' + b.floatDelayMs + 'ms'"
+                        >
+                          <div
+                            [class]="b.sizeClass + ' rounded-full flex items-center justify-center ' + b.colorClass"
+                          >
+                            <span class="font-headline text-headline-md tracking-tight">{{ b.initials }}</span>
+                          </div>
+                          <span
+                            [class]="b.isMe
+                              ? 'bg-dark-surface-container-high rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm text-dark-primary max-w-[110px] truncate'
+                              : 'bg-dark-surface-container-high rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm text-dark-on-surface max-w-[110px] truncate'"
+                          >
+                            {{ b.isMe ? b.name + ' (Tu)' : b.name }}
+                          </span>
+                        </div>
+                      </div>
+                    }
                   </div>
 
-                  <div class="flex flex-col gap-gutter-sm">
-                    <span
-                      role="status"
-                      class="self-center inline-flex items-center gap-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container px-gutter-md py-gutter-xs font-label text-label-sm"
-                    >
-                      <span>Link personale verificato</span>
+                  <!-- Alive Pending Slot / Draw Waiting Orb -->
+                  <div class="flex flex-col items-center text-center gap-gutter-sm pt-gutter-xs">
+                    <div class="relative flex items-center justify-center">
+                      <span
+                        class="pending-ring pointer-events-none absolute inset-0 rounded-full bg-dark-primary/35"
+                        aria-hidden="true"
+                      ></span>
+                      <div class="relative w-16 h-16 rounded-full bg-dark-surface-container-high flex items-center justify-center text-dark-primary">
+                        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">hourglass_top</span>
+                      </div>
+                    </div>
+                    <span class="font-label text-label-sm text-dark-on-surface-variant">
+                      {{ v.room.participantCount < v.room.minParticipants
+                        ? 'In attesa di nuovi amici...'
+                        : 'In attesa che ' + (v.room.organizerName || "l'organizzatore") + ' avvii il sorteggio...' }}
                     </span>
-
-                    <h1 class="font-display text-display-lg-mobile text-dark-primary text-balance">
-                      Ciao {{ v.me.displayName }}, sei dentro!
-                    </h1>
-
-                    <p class="font-body text-body-md text-dark-on-surface-variant text-pretty">
-                      Hai confermato la tua partecipazione! Appena {{ v.room.organizerName || "l'organizzatore" }} avvierà il sorteggio, troverai qui il tuo abbinamento segreto.
+                    <p class="font-body text-body-md text-dark-on-surface-variant/85 text-pretty max-w-[310px]">
+                      Non serve restare qui: puoi chiudere la pagina e riaprire questo link più tardi per controllare.
                     </p>
                   </div>
                 </section>
 
-                <!-- Room Summary Card -->
-                <section class="rounded-xl bg-dark-surface-container/90 p-gutter-lg flex flex-col gap-gutter-md">
-                  <div class="flex items-center justify-between gap-gutter-sm">
-                    <span class="font-label text-label-lg text-dark-on-surface">Dettagli stanza</span>
-                    @if (v.room.budgetEur) {
-                      <span class="font-mono text-mono-md text-dark-amber tabular-nums">
-                        Budget €0–{{ v.room.budgetEur }}
-                      </span>
+                <!-- Compact Room Details Pills -->
+                @if (v.room.organizerName || v.room.eventInfo) {
+                  <section class="w-full flex flex-wrap items-center justify-center gap-gutter-sm">
+                    @if (v.room.organizerName) {
+                      <div class="bg-dark-surface-container-high rounded-full px-gutter-md py-gutter-xs inline-flex items-center gap-gutter-xs">
+                        <span class="material-symbols-outlined text-body-md text-dark-amber" aria-hidden="true">stars</span>
+                        <span class="font-label text-label-sm text-dark-on-surface-variant">
+                          Organizza <strong class="text-dark-on-surface">{{ v.room.organizerName }}</strong>
+                        </span>
+                      </div>
                     }
-                  </div>
-
-                  <div class="grid grid-cols-2 gap-gutter-md">
-                    <div class="rounded-lg bg-dark-surface-container-high p-gutter-md flex flex-col gap-gutter-xs">
-                      <span class="font-label text-label-sm text-dark-on-surface-variant">Organizzatore</span>
-                      <span class="font-title text-title-md text-dark-on-surface truncate">
-                        {{ v.room.organizerName || 'Admin stanza' }}
-                      </span>
-                    </div>
-                    <div class="rounded-lg bg-dark-surface-container-high p-gutter-md flex flex-col gap-gutter-xs">
-                      <span class="font-label text-label-sm text-dark-on-surface-variant">Scambio regali</span>
-                      <span class="font-title text-title-md text-dark-on-surface truncate">
-                        {{ v.room.eventInfo || 'Da definire' }}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
-                    <div class="flex items-center justify-between gap-gutter-sm">
-                      <span class="font-label text-label-sm text-dark-on-surface-variant">Partecipanti nella stanza</span>
-                      <span
-                        role="status"
-                        class="inline-flex items-center justify-center rounded-full bg-dark-primary text-dark-on-primary px-gutter-sm py-gutter-xs font-mono text-mono-md tabular-nums"
-                      >
-                        {{ v.room.participantCount }}
-                      </span>
-                    </div>
-
-                    <div class="flex flex-wrap gap-gutter-sm">
-                      @for (name of v.room.participantNames; track $index) {
-                        @if (name === v.me.displayName) {
-                          <span class="inline-flex items-center rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-xs font-label text-label-sm text-dark-primary">
-                            {{ name }} (Tu)
-                          </span>
-                        } @else {
-                          <span class="inline-flex items-center rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-xs font-label text-label-sm text-dark-on-surface">
-                            {{ name }}
-                          </span>
-                        }
-                      }
-                    </div>
-                  </div>
-                </section>
-
-                <!-- Room Waiting Status -->
-                <div class="rounded-lg bg-dark-surface-container-high/90 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
-                  <span class="material-symbols-outlined text-title-md text-dark-secondary shrink-0" aria-hidden="true">hourglass_top</span>
-                  <span class="font-body text-body-md text-dark-on-surface-variant">
-                    {{ waitingMessage() }}
-                  </span>
-                </div>
-
-                <!-- Optional Gift Hint Editor -->
-                <section class="w-full rounded-xl bg-dark-surface-container/90 p-gutter-md flex flex-col gap-gutter-sm">
-                  <div class="flex items-center justify-between gap-gutter-sm">
-                    <span class="font-label text-label-lg text-dark-secondary">Il tuo indizio regalo</span>
-                    @if (hintSaved()) {
-                      <span class="font-label text-label-sm text-dark-secondary">Salvato ✓</span>
+                    @if (v.room.eventInfo) {
+                      <div class="bg-dark-surface-container-high rounded-full px-gutter-md py-gutter-xs inline-flex items-center gap-gutter-xs">
+                        <span class="material-symbols-outlined text-body-md text-dark-secondary" aria-hidden="true">event</span>
+                        <span class="font-label text-label-sm text-dark-on-surface">{{ v.room.eventInfo }}</span>
+                      </div>
                     }
-                  </div>
-                  <p class="font-body text-body-md text-dark-on-surface-variant">
-                    Lascia un'idea per chi ti pescherà: lo vedrà solo il tuo Babbo Segreto.
-                  </p>
-                  <textarea
-                    rows="2"
-                    maxlength="500"
-                    [ngModel]="hintDraft()"
-                    (ngModelChange)="hintDraft.set($event)"
-                    placeholder="Es. Vinili jazz, matcha cerimoniale, libri di architettura..."
-                    class="w-full rounded-md border-0 bg-dark-surface-container-high text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-sm font-body text-body-md focus:outline-none focus:ring-1 focus:ring-dark-primary"
-                  ></textarea>
-                  @if (hintError()) {
-                    <p class="font-label text-label-sm text-dark-error">{{ hintError() }}</p>
-                  }
-                  <button
-                    type="button"
-                    [disabled]="savingHint()"
-                    (click)="saveHint()"
-                    class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-dark-surface-bright text-dark-on-surface px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-dark-surface-container-highest transition-colors disabled:opacity-60"
-                  >
-                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_note</span>
-                    <span>{{ savingHint() ? 'Salvataggio...' : 'Salva indizio' }}</span>
-                  </button>
-                </section>
+                  </section>
+                }
               </main>
 
               <!-- Bottom Action Dock -->
@@ -262,16 +268,17 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
               </app-sticky-bottom-dock>
             } @else {
               <!-- ============================================================ -->
-              <!-- SCREEN 5: IL TUO ABBINAMENTO (WEBGL BOOSTER PACK)            -->
+              <!-- SCREEN 5: IL TUO ABBINAMENTO (WEBGL BOOSTER PACK + CARD)     -->
               <!-- ============================================================ -->
               <app-sticky-top-navbar>
-                <a
-                  routerLink="/"
-                  aria-label="Torna alla home"
+                <button
+                  type="button"
+                  (click)="guideModalOpen.set(true)"
+                  aria-label="Guida e informazioni stanza"
                   class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-dark-on-surface transition-transform duration-state-change ease-state-change hover:bg-dark-surface-bright active:scale-95 shrink-0"
                 >
-                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
-                </a>
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">redeem</span>
+                </button>
 
                 <div class="inline-flex items-center gap-gutter-sm rounded-full bg-dark-surface-container-high px-gutter-md py-gutter-sm min-w-0">
                   <span class="material-symbols-outlined text-label-lg text-dark-tertiary shrink-0" aria-hidden="true">lock</span>
@@ -336,22 +343,13 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
                                 }
                               </div>
                             </div>
-
-                            @if (recipient.giftHint) {
-                              <div class="rounded-lg bg-dark-surface-container-high p-gutter-md flex flex-col gap-gutter-xs">
-                                <span class="font-label text-label-sm text-dark-secondary">Indizio regalo</span>
-                                <p class="font-body text-body-md text-dark-on-surface text-pretty">
-                                  {{ recipient.giftHint }}
-                                </p>
-                              </div>
-                            }
                           </div>
 
-                          <!-- Vertical Side-Ribbon -->
-                          <div class="bg-dark-primary text-dark-on-primary flex flex-col items-center justify-between py-gutter-lg px-gutter-xs">
-                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">redeem</span>
-                            <span class="vertical-tab-text font-headline text-label-sm tracking-wider">BABBO SEGRETO 2026</span>
-                            <span class="font-mono text-mono-md tabular-nums">{{ slotLabel() }}</span>
+                          <!-- Reflective Silver Collectible Side-Ribbon (movement-only glare) -->
+                          <div class="relative z-10 reflective-silver-strip flex flex-col items-center justify-between gap-gutter-sm py-gutter-lg px-gutter-xs">
+                            <span class="relative z-10 material-symbols-outlined text-title-md shrink-0" aria-hidden="true">redeem</span>
+                            <span class="relative z-10 vertical-tab-text font-headline text-label-sm tracking-wider whitespace-nowrap">BABBO SEGRETO 2026</span>
+                            <span class="relative z-10 vertical-tab-text font-mono text-mono-md font-semibold tabular-nums shrink-0">{{ slotLabel() }}</span>
                           </div>
                         </article>
                       </app-interactive-card-deck>
@@ -376,41 +374,6 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
                 <p class="font-body text-body-md text-dark-on-surface-variant text-center transition-opacity duration-state-change">
                   {{ packCaption() }}
                 </p>
-
-                @if (packUncovered() && hintEditorOpen()) {
-                  <section class="w-full rounded-xl bg-dark-surface-container p-gutter-md flex flex-col gap-gutter-sm">
-                    <div class="flex items-center justify-between gap-gutter-sm">
-                      <span class="font-label text-label-lg text-dark-secondary">Il tuo indizio regalo</span>
-                      @if (hintSaved()) {
-                        <span class="font-label text-label-sm text-dark-secondary">Salvato ✓</span>
-                      }
-                    </div>
-                    <textarea
-                      rows="2"
-                      maxlength="500"
-                      [ngModel]="hintDraft()"
-                      (ngModelChange)="hintDraft.set($event)"
-                      placeholder="Scrivi cosa ti piacerebbe ricevere..."
-                      class="w-full rounded-md border-0 bg-dark-surface-container-high text-dark-on-surface placeholder:text-dark-on-surface-variant px-gutter-md py-gutter-sm font-body text-body-md focus:outline-none focus:ring-1 focus:ring-dark-primary"
-                    ></textarea>
-                    <button
-                      type="button"
-                      [disabled]="savingHint()"
-                      (click)="saveHint()"
-                      class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-dark-surface-bright text-dark-on-surface px-gutter-lg py-gutter-sm font-label text-label-lg"
-                    >
-                      <span>{{ savingHint() ? 'Salvataggio...' : 'Salva indizio' }}</span>
-                    </button>
-                  </section>
-                } @else if (packUncovered()) {
-                  <button
-                    type="button"
-                    (click)="hintEditorOpen.set(true)"
-                    class="font-label text-label-sm text-dark-on-surface-variant underline underline-offset-4 hover:text-dark-primary transition-colors"
-                  >
-                    Modifica il tuo indizio regalo
-                  </button>
-                }
               </main>
 
               <!-- Bottom Action Row -->
@@ -439,23 +402,71 @@ import { StickyTopNavbarComponent } from '../../shared/components/sticky-top-nav
       </div>
     </div>
 
-    <app-modal-dialog [open]="infoModalOpen()" title="La tua stanza" (closed)="infoModalOpen.set(false)">
+    <!-- Waiting Room Info & Mini Guide Modal -->
+    <app-modal-dialog [open]="infoModalOpen()" title="Sala d'Attesa · Guida" (closed)="infoModalOpen.set(false)">
       <p>
-        Questo link segreto è personale e identifica solo te nella stanza <strong class="text-dark-on-surface">{{ view()?.room?.name }}</strong>.
+        Questo link segreto è personale e ti identifica nella stanza <strong class="text-dark-on-surface">{{ view()?.room?.name }}</strong>.
       </p>
       <p>
-        Non condividerlo con altri partecipanti: quando il sorteggio parte, questo stesso link diventerà il tuo pacchetto segreto.
+        <strong class="text-dark-secondary">1. Attesa libera:</strong> non devi restare collegato su questa pagina — salva questo link e riaprilo più tardi quando vuoi.
       </p>
+      <p>
+        <strong class="text-dark-amber">2. Estrazione:</strong> appena {{ view()?.room?.organizerName || "l'organizzatore" }} avvia il sorteggio, questo stesso link diventa il tuo pacchetto segreto.
+      </p>
+      <div class="pt-gutter-xs">
+        <a
+          routerLink="/"
+          (click)="infoModalOpen.set(false)"
+          class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-dark-primary hover:underline underline-offset-4"
+        >
+          <span>Vuoi creare una nuova stanza?</span>
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
     </app-modal-dialog>
 
-    <app-modal-dialog [open]="rulesModalOpen()" title="Regole del sorteggio" (closed)="rulesModalOpen.set(false)">
-      <p><strong class="text-dark-on-surface">1. Attesa:</strong> puoi aggiungere il tuo indizio regalo mentre l'organizzatore completa la lista.</p>
-      <p><strong class="text-dark-on-surface">2. Estrazione:</strong> con almeno 3 partecipanti il sorteggio abbina tutti in modo casuale e senza auto-abbinamenti.</p>
-      <p><strong class="text-dark-on-surface">3. Segretezza:</strong> nessuno conosce chi hai pescato tranne te.</p>
+    <!-- Pairing / Booster / Gift Reveal Guide Modal -->
+    <app-modal-dialog [open]="guideModalOpen()" title="Il tuo pacchetto segreto" (closed)="guideModalOpen.set(false)">
+      @if (view(); as v) {
+        <div class="flex flex-wrap gap-gutter-xs pb-gutter-xs">
+          <span class="bg-dark-surface-container-high rounded-full px-gutter-md py-gutter-xs font-label text-label-sm text-dark-on-surface">
+            {{ v.room.name }}
+          </span>
+          @if (v.room.budgetEur) {
+            <span class="bg-dark-surface-container-high rounded-full px-gutter-md py-gutter-xs font-mono text-mono-md text-dark-amber tabular-nums">
+              €0–{{ v.room.budgetEur }}
+            </span>
+          }
+          @if (v.room.eventInfo) {
+            <span class="bg-dark-surface-container-high rounded-full px-gutter-md py-gutter-xs font-label text-label-sm text-dark-secondary">
+              {{ v.room.eventInfo }}
+            </span>
+          }
+        </div>
+      }
+      <p>
+        <strong class="text-dark-primary">1. Scarta il pacchetto:</strong> scorri il dito sulla fascia in alto (oppure tocca il pacchetto o il pulsante in basso) per strapparlo.
+      </p>
+      <p>
+        <strong class="text-dark-secondary">2. Card segreta & interattiva:</strong> trascina la card per muoverla e far brillare la fascia argentata. Se qualcuno sta sbirciando, tocca <strong class="text-dark-on-surface">replay</strong> in alto a destra per richiudere il pacchetto.
+      </p>
+      <p>
+        <strong class="text-dark-amber">3. Promemoria:</strong> copia il promemoria del tuo abbinamento con il pulsante in basso.
+      </p>
+      <div class="pt-gutter-xs">
+        <a
+          routerLink="/"
+          (click)="guideModalOpen.set(false)"
+          class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-dark-primary hover:underline underline-offset-4"
+        >
+          <span>Crea una nuova stanza Babbo Segreto</span>
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
     </app-modal-dialog>
   `,
 })
-export class ParticipantPageComponent implements OnInit {
+export class ParticipantPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(SecretSantaApiService);
   private readonly clipboard = inject(ClipboardService);
 
@@ -472,14 +483,13 @@ export class ParticipantPageComponent implements OnInit {
 
   readonly packRipping = signal(false);
   readonly packUncovered = signal(false);
-  readonly hintDraft = signal('');
-  readonly savingHint = signal(false);
-  readonly hintSaved = signal(false);
-  readonly hintError = signal<string | null>(null);
-  readonly hintEditorOpen = signal(false);
   readonly memoCopied = signal(false);
   readonly infoModalOpen = signal(false);
-  readonly rulesModalOpen = signal(false);
+  readonly guideModalOpen = signal(false);
+
+  readonly bubbleEpoch = signal(0);
+
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly canvasClass = computed(() => {
     const status = this.view()?.room.status;
@@ -492,17 +502,59 @@ export class ParticipantPageComponent implements OnInit {
     return `N.${String(slot).padStart(2, '0')}`;
   });
 
+  readonly waitingCountLabel = computed(() => {
+    const room = this.view()?.room;
+    if (!room) return '';
+    if (room.participantCount < room.minParticipants) {
+      return `${room.participantCount} / ${room.minParticipants} dentro`;
+    }
+    return `${room.participantCount} amici dentro · Pronti!`;
+  });
+
   readonly waitingMessage = computed(() => {
     const room = this.view()?.room;
     if (!room) return '';
     const missing = room.minParticipants - room.participantCount;
     if (missing > 1) {
-      return `Mancano ancora ${missing} persone per poter avviare il sorteggio.`;
+      return `Mancano ancora ${missing} amici prima di poter avviare il sorteggio.`;
     }
     if (missing === 1) {
-      return 'Manca solo 1 persona prima di poter avviare il sorteggio.';
+      return "Manca solo l'ultimo amico prima di poter avviare il sorteggio.";
     }
-    return `Tutto pronto (${room.participantCount} partecipanti): l'organizzatore può avviare il sorteggio.`;
+    return `Tutti pronti! Appena ${room.organizerName || "l'organizzatore"} avvia il sorteggio, apparirà qui il tuo pacchetto segreto.`;
+  });
+
+  readonly waitingBubbles = computed<WaitingBubble[]>(() => {
+    const v = this.view();
+    if (!v) return [];
+    const epoch = this.bubbleEpoch();
+    const meName = v.me.displayName;
+    const names = v.room.participantNames ?? [];
+    const ordered = [
+      ...names.filter((n) => n === meName),
+      ...names.filter((n) => n !== meName),
+    ];
+
+    let otherIdx = 0;
+    return ordered.map((name, i) => {
+      const isMe = name === meName;
+      const colorClass = isMe
+        ? 'bg-dark-primary text-dark-on-primary'
+        : OTHER_BUBBLE_COLORS[otherIdx++ % OTHER_BUBBLE_COLORS.length];
+
+      return {
+        key: `${epoch}-${i}-${name}`,
+        name,
+        initials: initialsOf(name),
+        isMe,
+        sizeClass: isMe ? 'w-20 h-20' : i % 3 === 0 ? 'w-[72px] h-[72px]' : 'w-16 h-16',
+        colorClass,
+        floatClass: FLOAT_CLASSES[i % FLOAT_CLASSES.length],
+        staggerMs: Math.min(i * 80, 640),
+        floatDelayMs: -(i * 650),
+        offsetClass: OFFSET_CLASSES[i % OFFSET_CLASSES.length],
+      };
+    });
   });
 
   readonly packCaption = computed(() => {
@@ -519,14 +571,18 @@ export class ParticipantPageComponent implements OnInit {
     this.loadView();
   }
 
+  ngOnDestroy(): void {
+    this.stopPolling();
+  }
+
   loadView(): void {
     this.loading.set(true);
     this.loadError.set(null);
     this.api.getParticipantView(this.participantToken()).subscribe({
       next: (data) => {
         this.view.set(data);
-        this.hintDraft.set(data.me.giftHint ?? '');
         this.loading.set(false);
+        this.syncPolling(data.room.status);
       },
       error: (err) => {
         this.loadError.set(extractApiError(err, 'Impossibile aprire questo link segreto.'));
@@ -535,15 +591,18 @@ export class ParticipantPageComponent implements OnInit {
     });
   }
 
-  checkDrawStatus(): void {
+  checkDrawStatus(silent = false): void {
     if (this.refreshing()) return;
     this.refreshing.set(true);
-    this.stillWaitingNotice.set(false);
+    if (!silent) {
+      this.stillWaitingNotice.set(false);
+    }
     this.api.getParticipantView(this.participantToken()).subscribe({
       next: (data) => {
         this.view.set(data);
         this.refreshing.set(false);
-        if (data.room.status === 'OPEN') {
+        this.syncPolling(data.room.status);
+        if (!silent && data.room.status === 'OPEN') {
           this.stillWaitingNotice.set(true);
         }
       },
@@ -553,6 +612,11 @@ export class ParticipantPageComponent implements OnInit {
     });
   }
 
+  replayBubblesAndRefresh(): void {
+    this.bubbleEpoch.update((n) => n + 1);
+    this.checkDrawStatus(true);
+  }
+
   triggerRip(): void {
     this.boosterPack?.triggerRip();
   }
@@ -560,7 +624,6 @@ export class ParticipantPageComponent implements OnInit {
   replayPack(): void {
     this.packRipping.set(false);
     this.packUncovered.set(false);
-    this.hintEditorOpen.set(false);
     this.boosterPack?.reset();
     this.cardDeck?.reset();
   }
@@ -571,30 +634,6 @@ export class ParticipantPageComponent implements OnInit {
 
   onPackUncovered(): void {
     this.packUncovered.set(true);
-  }
-
-  saveHint(): void {
-    if (this.savingHint()) return;
-    this.savingHint.set(true);
-    this.hintError.set(null);
-
-    this.api
-      .updateGiftHint(this.participantToken(), { giftHint: this.hintDraft().trim() })
-      .subscribe({
-        next: (resp) => {
-          this.hintDraft.set(resp.giftHint);
-          this.view.update((v) =>
-            v ? { ...v, me: { ...v.me, giftHint: resp.giftHint } } : v,
-          );
-          this.savingHint.set(false);
-          this.hintSaved.set(true);
-          setTimeout(() => this.hintSaved.set(false), 1800);
-        },
-        error: (err) => {
-          this.savingHint.set(false);
-          this.hintError.set(extractApiError(err, 'Impossibile salvare l’indizio.'));
-        },
-      });
   }
 
   async saveMemo(): Promise<void> {
@@ -611,14 +650,32 @@ export class ParticipantPageComponent implements OnInit {
     if (v.room.eventInfo) {
       lines.push(`Consegna: ${v.room.eventInfo}`);
     }
-    if (v.assignment.giftHint) {
-      lines.push(`Indizio: ${v.assignment.giftHint}`);
-    }
 
     const ok = await this.clipboard.copy(lines.join('\n'));
     if (ok) {
       this.memoCopied.set(true);
       setTimeout(() => this.memoCopied.set(false), 2000);
+    }
+  }
+
+  private syncPolling(status: string): void {
+    if (status === 'OPEN') {
+      if (this.pollTimer === null && typeof window !== 'undefined') {
+        this.pollTimer = setInterval(() => {
+          if (!document.hidden && !this.refreshing()) {
+            this.checkDrawStatus(true);
+          }
+        }, 15000);
+      }
+    } else {
+      this.stopPolling();
+    }
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer !== null) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
     }
   }
 }

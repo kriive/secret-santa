@@ -592,6 +592,20 @@ export class InteractiveCardDeckComponent implements AfterViewInit, OnDestroy {
       `rotateX(${this.rotX.toFixed(2)}deg) rotateY(${this.rotY.toFixed(2)}deg) ` +
       `rotateZ(${this.rotZ.toFixed(2)}deg) scale(${this.scale.toFixed(4)})`;
 
+    // Drive real-time light reflection variables for the collectible silver side-strip
+    const normTiltX = clamp(this.rotY / 16, -1.25, 1.25);
+    const normTiltY = clamp(-this.rotX / 14, -1.25, 1.25);
+    const glint = clamp(
+      Math.hypot(this.rotX, this.rotY) / 12 +
+        (this.dragging() ? 0.5 : 0) +
+        (this.isHovering ? 0.28 : 0),
+      0,
+      1,
+    );
+    front.style.setProperty('--card-tilt-x', normTiltX.toFixed(3));
+    front.style.setProperty('--card-tilt-y', normTiltY.toFixed(3));
+    front.style.setProperty('--card-glint', glint.toFixed(3));
+
     const lift = clamp(Math.hypot(this.x, this.y) / 90 + (this.scale - 1) * 18, 0, 1);
     if (lift > 0.01) {
       const shadowBlur = 16 + lift * 22;
